@@ -153,6 +153,44 @@ function renderReport(local, remote, didExternalChecks) {
   document.querySelector('#verdictSummary').textContent = verdict[2];
   document.querySelector('#confidence').textContent = confirmedMatch ? 'Threat match found' : checkedSources ? 'Indicator checks ran' : didExternalChecks ? 'Checks unavailable' : 'Local-only review';
 
+  const explanationItems = [];
+  for (const item of threatResults.filter(result => result.malicious)) {
+    const matchText = item.indicator ? ' matched ' + item.indicator : ' reported a threat match';
+    explanationItems.push(item.name + matchText + ': ' + item.result + '.');
+  }
+  for (const finding of local.findings.filter(item => item.type === 'bad')) {
+    explanationItems.push(finding.title + ': ' + finding.body);
+  }
+
+  const unavailable = threatResults.filter(item => item.status === 'not_configured' || item.status === 'error');
+  const completed = threatResults.filter(item => item.status === 'checked' || item.status === 'no_data');
+  let explanationSummary;
+  if (confirmedMatch) {
+    explanationSummary = 'A threat intelligence source matched one of the indicators found in this email.';
+  } else if (tier === 'high' || tier === 'medium') {
+    explanationSummary = 'The rating is based on the warning signs listed below. Each clue adds context; none alone proves who sent the email.';
+  } else if (tier === 'incomplete') {
+    explanationSummary = 'Some reputation checks could not run, so the available results are not enough to clear this email.';
+    if (unavailable.length) {
+      const unavailableNames = unavailable.map(item => item.name + ' (' + (item.status === 'error' ? 'lookup failed' : 'not configured') + ')').join(', ');
+      explanationItems.push('Unavailable checks: ' + unavailableNames + '.');
+    }
+  } else if (tier === 'local') {
+    explanationSummary = 'Only the submitted text and headers were reviewed; online reputation sources were not checked.';
+    explanationItems.push('No external threat intelligence checks ran for this analysis.');
+  } else {
+    explanationSummary = 'No strong phishing clues or known reputation matches were found in the checks that completed.';
+    if (completed.length) {
+      explanationItems.push('No threat match was returned by: ' + completed.map(item => item.name).join(', ') + '.');
+    } else {
+      explanationItems.push('No online reputation source returned a completed result for the indicators in this email.');
+    }
+    explanationItems.push('A clean result cannot rule out a new, targeted, or unreported phishing message.');
+  }
+  if (!explanationItems.length) explanationItems.push('No high-confidence phishing signal was identified in the submitted text or headers.');
+  document.querySelector('#explanationSummary').textContent = explanationSummary;
+  document.querySelector('#explanationList').innerHTML = explanationItems.map(item => '<li>' + escapeHtml(item) + '</li>').join('');
+
   const allFindings = [...local.findings];
   if (confirmedMatch) allFindings.unshift({ title: 'Threat intelligence match', body: 'At least one enabled reputation source matched an extracted indicator. See provider results for the source and indicator.', type: 'bad' });
   document.querySelector('#findingCount').textContent = `${allFindings.length} signals`;

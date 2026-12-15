@@ -71,7 +71,8 @@ async function vtLookup(kind, indicator) {
     const detections = (stats.malicious || 0) + (stats.suspicious || 0);
     return result('VirusTotal', indicator, 'checked', detections ? `${detections} engines flagged` : `${stats.undetected || 0} engines did not flag`, detections > 0, { detections, totalEngines: Object.values(stats).reduce((sum, value) => sum + (Number(value) || 0), 0) });
   } catch (error) {
-    return result('VirusTotal', indicator, 'error', error.message.includes('404') ? 'No report found' : 'Lookup failed', false, { detail: error.message });
+    if (error.message.includes('404')) return result('VirusTotal', indicator, 'no_data', 'No existing report for this indicator');
+    return result('VirusTotal', indicator, 'error', 'Lookup failed', false, { detail: error.message });
   }
 }
 

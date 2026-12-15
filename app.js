@@ -132,8 +132,9 @@ function netIsIp(value) { return /^(?:\d{1,3}\.){3}\d{1,3}$/.test(value) || valu
 function renderReport(local, remote, didExternalChecks) {
   const threatResults = remote.filter(item => item.name !== 'Live DNS');
   const confirmedMatch = threatResults.some(item => item.malicious);
-  const checkedSources = threatResults.some(item => item.status === 'checked');
-  const incomplete = didExternalChecks && !checkedSources && !confirmedMatch;
+  const checkedSources = threatResults.some(item => item.status === 'checked' || item.status === 'no_data');
+  const unavailableSources = threatResults.some(item => item.status === 'not_configured' || item.status === 'error');
+  const incomplete = didExternalChecks && (!checkedSources || unavailableSources) && !confirmedMatch;
   let score = local.score;
   if (confirmedMatch) score = Math.max(score, 88);
   const tier = confirmedMatch || score >= 55 ? 'high' : score >= 25 ? 'medium' : incomplete ? 'incomplete' : !didExternalChecks ? 'local' : 'low';
@@ -159,7 +160,7 @@ function renderReport(local, remote, didExternalChecks) {
 
   document.querySelector('#providerCount').textContent = `${remote.filter(item => item.status === 'checked').length} live checks`;
   document.querySelector('#providersList').innerHTML = remote.length
-    ? remote.map(item => `<div class="provider-row"><span>${escapeHtml(item.name)}<small>${item.indicator ? ` · ${escapeHtml(item.indicator)}` : ''}</small></span><span class="provider-result ${item.malicious ? 'bad' : item.status === 'checked' ? 'good' : ''}">${escapeHtml(item.result)}</span></div>`).join('')
+    ? remote.map(item => `<div class="provider-row"><span>${escapeHtml(item.name)}<small>${item.indicator ? ` · ${escapeHtml(item.indicator)}` : ''}</small></span><span class="provider-result ${item.malicious ? 'bad' : item.status === 'checked' || item.status === 'no_data' ? 'good' : ''}">${escapeHtml(item.result)}</span></div>`).join('')
     : '<div class="finding"><span class="finding-mark info">i</span><div><strong>Online checks not run</strong><p>Choose online checks or continue with the local-only review.</p></div></div>';
 
   const steps = tier === 'high'

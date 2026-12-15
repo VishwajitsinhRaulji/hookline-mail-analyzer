@@ -1,0 +1,9 @@
+{
+  "name": "hookline-mail-analyzer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Privacy-conscious phishing email analyzer with optional threat intelligence lookups.",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
+

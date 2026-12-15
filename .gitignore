@@ -1,4 +1,5 @@
 node_modules/
+# Local credentials and environment overrides must never be committed.
 .env
 .env.*
 !.env.example
